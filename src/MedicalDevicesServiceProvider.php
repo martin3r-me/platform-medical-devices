@@ -4,6 +4,7 @@ namespace Platform\MedicalDevices;
 
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Platform\Core\PlatformCore;
@@ -39,7 +40,10 @@ class MedicalDevicesServiceProvider extends ServiceProvider
         if (
             config()->has('medical-devices.routing') &&
             config()->has('medical-devices.navigation') &&
-            PlatformCore::modulesTableExists()
+            // Ältere Core-Stände (z.B. nodera) kennen modulesTableExists() noch nicht.
+            (method_exists(PlatformCore::class, 'modulesTableExists')
+                ? PlatformCore::modulesTableExists()
+                : Schema::hasTable('modules'))
         ) {
             PlatformCore::registerModule([
                 'key'        => 'medical-devices',
