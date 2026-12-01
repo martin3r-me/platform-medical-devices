@@ -69,6 +69,8 @@ class MedicalDevicesServiceProvider extends ServiceProvider
 
         $this->registerLivewireComponents();
 
+        $this->registerTools();
+
         // Read-back: Messwerte-Panel an die patient-Akte andocken (wenn patient-Modul da ist).
         try {
             resolve(\Platform\Patient\Services\PatientPanelRegistry::class)
@@ -83,6 +85,25 @@ class MedicalDevicesServiceProvider extends ServiceProvider
                 ->register(new \Platform\MedicalDevices\Journal\CoreObservationsJournalProvider());
         } catch (\Throwable $e) {
             // encounter-Modul nicht verfügbar — ignorieren.
+        }
+    }
+
+    /**
+     * MCP/LLM-Tools: Geräte-Registry (anlegen, Token ausstellen/rotieren, pflegen).
+     */
+    protected function registerTools(): void
+    {
+        try {
+            $registry = resolve(\Platform\Core\Tools\ToolRegistry::class);
+
+            $registry->register(new \Platform\MedicalDevices\Tools\ListDefinitionsTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\ListDevicesTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\CreateDeviceTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\UpdateDeviceTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\RotateDeviceTokenTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\DeleteDeviceTool());
+        } catch (\Throwable $e) {
+            \Log::warning('MedicalDevices: tool registration failed', ['error' => $e->getMessage()]);
         }
     }
 
