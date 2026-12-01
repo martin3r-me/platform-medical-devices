@@ -15,7 +15,9 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -43,7 +45,16 @@ type fileState struct {
 }
 
 var (
-	client = &http.Client{Timeout: 30 * time.Second}
+	client = &http.Client{
+		Timeout: 30 * time.Second,
+		// Kein Downgrade per Redirect: jedes Ziel muss dieselben Regeln wie base_url erfüllen.
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if err := checkSecureURL(req.URL); err != nil {
+				return fmt.Errorf("Redirect abgelehnt: %w", err)
+			}
+			return nil
+		},
+	}
 	// dedupe: gesendete Datei-Hashes (überlebt keinen Neustart; das Archiv verhindert Re-Scan)
 	sent = map[string]bool{}
 )
@@ -131,12 +142,37 @@ func loadConfig(path string) (Config, error) {
 	if c.BaseURL == "" {
 		return c, fmt.Errorf("base_url fehlt")
 	}
+	u, err := url.Parse(c.BaseURL)
+	if err != nil || u.Host == "" {
+		return c, fmt.Errorf("base_url ungültig: %q", c.BaseURL)
+	}
+	if err := checkSecureURL(u); err != nil {
+		return c, fmt.Errorf("base_url: %w", err)
+	}
 	for i, w := range c.Watches {
 		if w.Folder == "" || w.Token == "" {
 			return c, fmt.Errorf("watch #%d: folder und token sind Pflicht", i+1)
 		}
 	}
 	return c, nil
+}
+
+// checkSecureURL erzwingt HTTPS (Patientendaten). Klartext-HTTP nur zu localhost
+// (lokale Entwicklung) — da verlässt nichts den Rechner.
+func checkSecureURL(u *url.URL) error {
+	switch u.Scheme {
+	case "https":
+		return nil
+	case "http":
+		host := u.Hostname()
+		if host == "localhost" {
+			return nil
+		}
+		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
+			return nil
+		}
+	}
+	return fmt.Errorf("nur https:// erlaubt (war %q)", u.Scheme+"://"+u.Host)
 }
 
 func scan(cfg Config, w Watch, state map[string]fileState, immediate bool) {

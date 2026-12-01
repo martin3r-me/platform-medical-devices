@@ -10,6 +10,8 @@ macht **nodera** — der Agent bleibt bewusst dumm.
 - **Stabilitäts-Check** (Datei erst senden, wenn N Sekunden unverändert).
 - Erfolg → `archiv/`, dauerhafte Ablehnung (4xx) → `failed/`, Netz-/Serverfehler → liegen lassen (Retry).
 - **Dedupe** per SHA-256; der Server dedupliziert zusätzlich.
+- **Nur HTTPS** (Patientendaten): `base_url` und Redirects müssen `https://` sein, sonst startet
+  der Agent nicht. Ausnahme `http://localhost` / `127.0.0.1` für die lokale Entwicklung.
 
 ## Konfiguration
 
