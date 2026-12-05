@@ -9,6 +9,11 @@
  */
 
 use Platform\MedicalDevices\Http\Controllers\IngestController;
+use Platform\MedicalDevices\Http\Controllers\OrderController;
 
 Route::post('/ingest', [IngestController::class, 'ingest'])->name('medical-devices.api.ingest');
 Route::get('/ping', [IngestController::class, 'ping'])->name('medical-devices.api.ping');
+
+// Rückweg: welcher Auftrag (GDT 6302) soll gerade am Gerät liegen? + Zustellung bestätigen.
+Route::get('/orders/current', [OrderController::class, 'current'])->name('medical-devices.api.orders.current');
+Route::post('/orders/{uuid}/delivered', [OrderController::class, 'delivered'])->name('medical-devices.api.orders.delivered');

@@ -11,6 +11,7 @@ use Platform\Core\PlatformCore;
 use Platform\Core\Routing\ModuleRouter;
 use Platform\MedicalDevices\Services\CoreObservationClient;
 use Platform\MedicalDevices\Services\GdtParser;
+use Platform\MedicalDevices\Services\GdtWriter;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -28,6 +29,7 @@ class MedicalDevicesServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../config/medical-devices.php', 'medical-devices');
 
         $this->app->singleton(GdtParser::class, fn () => new GdtParser());
+        $this->app->singleton(GdtWriter::class, fn () => new GdtWriter());
         $this->app->singleton(CoreObservationClient::class, fn ($app) => new CoreObservationClient(
             (string) config('medical-devices.core.base'),
             (string) config('medical-devices.core.token'),
@@ -93,7 +95,8 @@ class MedicalDevicesServiceProvider extends ServiceProvider
     }
 
     /**
-     * MCP/LLM-Tools: Geräte-Registry (anlegen, Token ausstellen/rotieren, pflegen).
+     * MCP/LLM-Tools: Geräte-Registry (anlegen, Token ausstellen/rotieren, pflegen)
+     * und Warteliste "Test am Gerät starten".
      */
     protected function registerTools(): void
     {
@@ -106,6 +109,9 @@ class MedicalDevicesServiceProvider extends ServiceProvider
             $registry->register(new \Platform\MedicalDevices\Tools\UpdateDeviceTool());
             $registry->register(new \Platform\MedicalDevices\Tools\RotateDeviceTokenTool());
             $registry->register(new \Platform\MedicalDevices\Tools\DeleteDeviceTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\ListOrdersTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\CreateOrderTool());
+            $registry->register(new \Platform\MedicalDevices\Tools\CancelOrderTool());
         } catch (\Throwable $e) {
             \Log::warning('MedicalDevices: tool registration failed', ['error' => $e->getMessage()]);
         }

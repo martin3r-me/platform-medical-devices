@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Platform\MedicalDevices\Models\DeviceReading;
 use Platform\MedicalDevices\Models\MedicalDevice;
+use Platform\MedicalDevices\Services\DeviceOrderService;
 use Platform\MedicalDevices\Services\GdtParser;
 
 /**
@@ -21,7 +22,7 @@ class IngestController extends Controller
         return response()->json(['ok' => true, 'device' => $device?->name]);
     }
 
-    public function ingest(Request $request, GdtParser $parser)
+    public function ingest(Request $request, GdtParser $parser, DeviceOrderService $orders)
     {
         /** @var MedicalDevice $device */
         $device = $request->attributes->get('medical_device');
@@ -46,7 +47,13 @@ class IngestController extends Controller
 
         $parsed = $parser->parse($raw);
         $number = $parsed['patient_number'] ?? null;
-        $matched = $this->matchPatient($device->team_id, $number);
+
+        // Ergebnis zu einem Auftrag aus nodera? Dann ist der Patient sicher bekannt.
+        $order = $orders->matchResult($device, $number);
+        $matched = $order?->patient_id
+            ? $orders->findPatient($device->team_id, (int) $order->patient_id)
+            : null;
+        $matched ??= $this->matchPatient($device->team_id, $number);
 
         $reading = DeviceReading::create([
             'team_id'            => $device->team_id,
@@ -60,6 +67,9 @@ class IngestController extends Controller
             'parsed'             => ['components' => $parsed['components'] ?? []],
             'measured_at'        => $parsed['measured_at'] ?? null,
         ]);
+
+        // Auftrag erledigt → der Agent bekommt beim nächsten Abruf den nächsten Patienten.
+        $order?->complete($reading->id);
 
         return response()->json([
             'ok'      => true,

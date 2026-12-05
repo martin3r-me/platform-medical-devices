@@ -41,11 +41,30 @@ return [
                     'icon'  => 'heroicon-o-inbox-arrow-down',
                 ],
                 [
+                    'label' => 'Warteliste',
+                    'route' => 'medical-devices.worklist.index',
+                    'icon'  => 'heroicon-o-queue-list',
+                ],
+                [
                     'label' => 'Geräte',
                     'route' => 'medical-devices.devices.index',
                     'icon'  => 'heroicon-o-cpu-chip',
                 ],
             ],
+        ],
+    ],
+
+    /**
+     * Rückweg "Test am Gerät starten" (GDT 6302 an das Gerät).
+     * sender       = 8316 (unsere GDT-ID)
+     * receiver     = 8315 (GDT-ID des Geräts, optional)
+     * test_methods = 8402 je Geräteart (kind); fehlt der Eintrag, wird 8402 weggelassen.
+     */
+    'orders' => [
+        'sender'       => env('MEDICAL_DEVICES_GDT_SENDER', 'SOVRA'),
+        'receiver'     => env('MEDICAL_DEVICES_GDT_RECEIVER'),
+        'test_methods' => [
+            'audiometry' => 'AUDI',   // Oscilla AudioConsole: AUDI = Audiogramm, TYMP = Tympanogramm
         ],
     ],
 

@@ -18,5 +18,12 @@ for b in "${builds[@]}"; do
   CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -ldflags "-s -w" -o "$out" .
 done
 
+# Starter (--launcher) für Windows: GUI-Subsystem → kein Konsolenfenster bei der Anmeldung.
+for arch in amd64 arm64; do
+  out="dist/sovra-launcher-windows-$arch.exe"
+  echo "→ $out"
+  CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath -ldflags "-s -w -H=windowsgui" -o "$out" .
+done
+
 echo "Fertig:"
 ls -lh dist/

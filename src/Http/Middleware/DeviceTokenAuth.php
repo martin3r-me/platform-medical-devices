@@ -20,7 +20,10 @@ class DeviceTokenAuth
             return response()->json(['error' => 'unauthorized'], 401);
         }
 
-        $device->forceFill(['last_seen_at' => now()])->save();
+        // Der Agent fragt alle paar Sekunden nach Aufträgen — nicht jedes Mal schreiben.
+        if (!$device->last_seen_at || $device->last_seen_at->lt(now()->subMinute())) {
+            $device->forceFill(['last_seen_at' => now()])->save();
+        }
 
         $request->attributes->set('medical_device', $device);
 

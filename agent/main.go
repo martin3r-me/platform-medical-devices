@@ -28,6 +28,12 @@ type Watch struct {
 	Folder  string `json:"folder"`
 	Token   string `json:"token"`
 	Pattern string `json:"pattern"` // optional, z.B. "*.gdt"; leer = alle Dateien
+
+	// Rückweg (optional): Eingabedatei des Geräts für Aufträge aus nodera (GDT 6302),
+	// z.B. C:\GDT\Audiometer\in\Aud1SW01.gdt — NICHT im beobachteten Ordner selbst.
+	OrderFile string `json:"order_file"`
+	// Optional: Geräteprogramm, das der Starter (--launcher) öffnet, wenn ein Auftrag bereitliegt.
+	Launch string `json:"launch"`
 }
 
 type Config struct {
@@ -62,7 +68,17 @@ var (
 func main() {
 	cfgPath := flag.String("config", "config.json", "Pfad zur Config-Datei")
 	once := flag.Bool("once", false, "einmal scannen und beenden (Test)")
+	launcher := flag.Bool("launcher", false, "Starter-Modus: Geräteprogramme öffnen, wenn ein Auftrag bereitliegt (im Benutzerkontext)")
+	logPath := flag.String("log", "", "optional: in diese Datei loggen statt auf die Konsole")
 	flag.Parse()
+
+	if *logPath != "" {
+		f, err := os.OpenFile(*logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			log.Fatalf("Log-Datei: %v", err)
+		}
+		log.SetOutput(f)
+	}
 
 	cfg, err := loadConfig(*cfgPath)
 	if err != nil {
@@ -75,6 +91,11 @@ func main() {
 		cfg.StableSeconds = 3
 	}
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
+
+	if *launcher {
+		runLauncher(cfg)
+		return
+	}
 
 	log.Printf("sovra medical-devices agent — %d Ordner, Ziel %s (poll %ds, stable %ds)",
 		len(cfg.Watches), cfg.BaseURL, cfg.PollSeconds, cfg.StableSeconds)
@@ -96,6 +117,9 @@ func main() {
 
 		for _, w := range cfg.Watches {
 			scan(cfg, w, states[w.Folder], *once)
+			if !*once {
+				syncOrder(cfg, w) // nach dem Scan: ein gerade hochgeladenes Ergebnis gibt den nächsten frei
+			}
 		}
 		if *once {
 			return
@@ -153,6 +177,10 @@ func loadConfig(path string) (Config, error) {
 		if w.Folder == "" || w.Token == "" {
 			return c, fmt.Errorf("watch #%d: folder und token sind Pflicht", i+1)
 		}
+		// Läge die Eingabedatei im beobachteten Ordner, würden wir unseren eigenen Auftrag hochladen.
+		if w.OrderFile != "" && filepath.Clean(filepath.Dir(w.OrderFile)) == filepath.Clean(w.Folder) {
+			return c, fmt.Errorf("watch #%d: order_file darf nicht direkt in folder liegen (Unterordner wie in\\ nutzen)", i+1)
+		}
 	}
 	return c, nil
 }
@@ -190,7 +218,7 @@ func scan(cfg Config, w Watch, state map[string]fileState, immediate bool) {
 			continue // archiv/ und failed/ überspringen
 		}
 		name := e.Name()
-		if strings.HasPrefix(name, ".") {
+		if strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".tmp") {
 			continue
 		}
 		if w.Pattern != "" {
