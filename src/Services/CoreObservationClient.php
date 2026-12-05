@@ -145,7 +145,7 @@ class CoreObservationClient
         return $list;
     }
 
-    /** Geparste GDT-Komponenten → Core-Komponenten (Wert numerisch wenn möglich). */
+    /** Geparste GDT-Komponenten → Core-Komponenten (Wert numerisch wenn möglich, Core-Code wenn bekannt). */
     protected function components(DeviceReading $reading): array
     {
         $out = [];
@@ -153,6 +153,7 @@ class CoreObservationClient
             $value = $c['value'] ?? null;
             $isNumeric = is_numeric(is_string($value) ? str_replace(',', '.', $value) : $value);
             $out[] = array_filter([
+                'definition'    => $c['code'] ?? null,   // kuratierte Core-Komponente, falls bekannt
                 'name'          => $c['name'] ?? $c['test'] ?? null,
                 'value_numeric' => $isNumeric ? (float) str_replace(',', '.', (string) $value) : null,
                 'value_text'    => $isNumeric ? null : ($value !== null ? (string) $value : null),
