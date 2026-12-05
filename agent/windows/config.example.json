@@ -1,0 +1,22 @@
+{
+  "base_url": "https://nodera.sovra.health",
+  "poll_seconds": 5,
+  "stable_seconds": 3,
+  "archive_days": 90,
+  "watches": [
+    {
+      "folder": "C:\\GDT\\Audiometer",
+      "token": "mdev_HIER_DER_GERAETE_TOKEN",
+      "pattern": "*.gdt",
+      "order_file": "C:\\GDT\\Audiometer\\in\\Aud1SW01.gdt",
+      "launch": "C:\\Pfad\\zur\\AudioConsole.exe"
+    },
+    {
+      "folder": "C:\\GDT\\Sehtest",
+      "token": "mdev_HIER_DER_ANDERE_TOKEN",
+      "pattern": "DV__BIN4.*",
+      "delete_pdf": true,
+      "order_file": "C:\\GDT\\Sehtest\\in\\sehtest-6302.gdt"
+    }
+  ]
+}

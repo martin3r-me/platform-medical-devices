@@ -25,5 +25,12 @@ for arch in amd64 arm64; do
   CGO_ENABLED=0 GOOS=windows GOARCH="$arch" go build -trimpath -ldflags "-s -w -H=windowsgui" -o "$out" .
 done
 
+# Windows-Bundle: Skripte + Binaries in einem Ordner (config.json kommt vor Ort dazu).
+bundle="dist/sovra-agent-windows"
+rm -rf "$bundle" && mkdir -p "$bundle"
+cp windows/* "$bundle/"
+cp dist/sovra-agent-windows-amd64.exe dist/sovra-launcher-windows-amd64.exe "$bundle/"
+echo "→ $bundle/ (config.example.json → config.json kopieren, Tokens eintragen)"
+
 echo "Fertig:"
 ls -lh dist/

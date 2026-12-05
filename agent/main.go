@@ -34,6 +34,11 @@ type Watch struct {
 	OrderFile string `json:"order_file"`
 	// Optional: Geräteprogramm, das der Starter (--launcher) öffnet, wenn ein Auftrag bereitliegt.
 	Launch string `json:"launch"`
+
+	// Optional: PDF-Bericht, auf den die Datei in 6305 verweist, nach dem Upload löschen
+	// (nur *.pdf innerhalb von pdf_dir; Default pdf_dir = folder).
+	DeletePDF bool   `json:"delete_pdf"`
+	PDFDir    string `json:"pdf_dir"`
 }
 
 type Config struct {
@@ -273,6 +278,7 @@ func process(cfg Config, w Watch, full, name string) bool {
 	sum := sha256.Sum256(data)
 	hash := hex.EncodeToString(sum[:])
 	if sent[hash] {
+		deleteReferencedPDFs(w, data, name)
 		moveTo(w.Folder, "archiv", full, name)
 		log.Printf("[%s] Duplikat (bereits gesendet) → archiv/", name)
 		return true
@@ -287,6 +293,7 @@ func process(cfg Config, w Watch, full, name string) bool {
 	switch {
 	case status >= 200 && status < 300:
 		sent[hash] = true
+		deleteReferencedPDFs(w, data, name)
 		moveTo(w.Folder, "archiv", full, name)
 		log.Printf("[%s] gesendet (%d) → archiv/  %s", name, status, oneline(body))
 		return true

@@ -1,3 +1,6 @@
 /sovra-agent
 /dist/
 /config.json
+/windows/config.json
+/windows/*.exe
+/windows/*.log

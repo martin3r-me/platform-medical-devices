@@ -1,0 +1,72 @@
+sovra-agent - Windows-Bundle
+============================
+
+Bundle = dieser Ordner + sovra-agent-windows-amd64.exe + sovra-launcher-windows-amd64.exe
+(aus agent/dist/ nach ./build.sh) + config.json (aus config.example.json, Tokens eintragen).
+
+Beispiel-Geraete in config.example.json:
+  Audiometer (Oscilla AudioConsole)   Ordner C:\GDT\Audiometer
+  Sehtest (Oculus Binoptometer 4P)    Ordner C:\GDT\Sehtest
+
+Hinweg (Geraet -> nodera): Der Agent schaut alle 5 s in diese Ordner und schickt neue
+GDT-Dateien an nodera. Gesendet -> archiv\   abgelehnt -> failed\   Netzfehler -> bleibt liegen.
+
+Rueckweg (nodera -> Geraet): In nodera "Medizinische Messgeraete -> Warteliste" einen Patienten
+"An Geraet senden". Der Agent legt immer nur EINEN Auftrag als Eingabedatei ab
+(order_file), der Starter oeffnet das Geraeteprogramm. Programm schliessen = Ergebnis geht
+an nodera, der naechste Patient der Warteliste rueckt nach.
+
+
+AKTUALISIEREN (neue Version)
+----------------------------
+1) uninstall.cmd  ->  Rechtsklick  ->  "Als Administrator ausfuehren"
+2) Diesen Ordner nach C:\sovra-agent\ kopieren (alles ersetzen)
+3) In config.json bei "launch" den Pfad zur AudioConsole.exe eintragen
+   (Verknuepfung -> Rechtsklick -> Eigenschaften -> Ziel; Backslashes doppelt: C:\\Programme\\...)
+4) install.cmd  ->  Rechtsklick  ->  "Als Administrator ausfuehren"
+
+
+AUDIOCONSOLE EINSTELLEN (Einstellungen -> Interfaces -> GDT)
+------------------------------------------------------------
+Eingabedatei:  C:\GDT\Audiometer\in\Aud1SW01.gdt    (= order_file in config.json)
+Ausgabedatei:  C:\GDT\Audiometer\SW01Aud1.gdt
+[x] Entferne Eingabedatei   [x] Schnittstelle aktiv
+[x] Generieren GDT-Rohdaten  (o) Format 1
+
+
+SEHTEST (Oculus Binoptometer 4P)
+--------------------------------
+GDT-Export in C:\GDT\Sehtest\ - Dateien DV__BIN4.000 ... DV__BIN4.999 (pattern "DV__BIN4.*").
+Der Agent laedt die Datei unveraendert hoch (nodera parst sie) und verschiebt sie nach archiv\.
+delete_pdf: der PDF-Bericht aus Zeile 6305 wird nach dem Upload geloescht - aber NUR, wenn er
+in pdf_dir liegt (ohne pdf_dir: im Sehtest-Ordner). Liegen die PDFs woanders, steht im agent.log
+"PDF-Verweis ignoriert ... <Pfad>" -> diesen Ordner als "pdf_dir" in config.json eintragen.
+
+
+EINRICHTEN (Neuinstallation)
+----------------------------
+1) Diesen ganzen Ordner nach  C:\sovra-agent\  kopieren.
+2) config.json pruefen: Ordner, order_file, launch (siehe oben).
+   Netzlaufwerk? Dann UNC-Pfad (\\\\server\\freigabe\\...) - der Dienst laeuft als SYSTEM.
+3) install.cmd  ->  Rechtsklick  ->  "Als Administrator ausfuehren".
+     - legt fehlende Ordner an (inkl. in\) und gibt "Benutzer" Schreibrechte darauf
+     - prueft Verbindung + Tokens gegen nodera (bei Fehler Abbruch)
+     - Testlauf
+     - Aufgabe "sovra-agent":    Start mit Windows (SYSTEM), ohne Laufzeitlimit, Neustart bei Absturz
+     - Aufgabe "sovra-launcher": Start bei jeder Anmeldung (als angemeldeter Benutzer, ohne Fenster)
+
+
+PRUEFEN
+-------
+status.cmd      Laufen Dienst + Starter? + letzte Log-Zeilen
+agent.log       Log des Dienstes        launcher.log   Log des Starters
+nodera          Warteliste: "liegt am Geraet" / Eingang: eingegangene Messungen
+
+
+AENDERN / ENTFERNEN
+-------------------
+config.json geaendert  ->  install.cmd erneut ausfuehren.
+Alles entfernen        ->  uninstall.cmd als Administrator.
+Token verloren         ->  in nodera "Token neu", in config.json eintragen, install.cmd erneut.
+
+ACHTUNG: config.json enthaelt Zugangs-Tokens - nicht per Mail/Chat weitergeben.
